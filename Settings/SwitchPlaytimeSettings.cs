@@ -13,6 +13,7 @@ namespace NintendoExophaseImporter.Settings
         private bool importLastActivity = true;
         private bool skipDemos = false;
         private int minPlaytimeMinutes = 0;
+        private bool forcePlaytimeSync = false;
 
         public string Username
         {
@@ -54,6 +55,18 @@ namespace NintendoExophaseImporter.Settings
         {
             get => minPlaytimeMinutes;
             set => SetValue(ref minPlaytimeMinutes, value);
+        }
+
+        /// <summary>
+        /// When enabled, refreshes playtime / last played of already-imported games on every
+        /// library update (see <see cref="NintendoExophaseImporterPlugin.OnLibraryUpdated"/>).
+        /// Scoped to this plugin's games, so it doesn't touch multi-platform playtime like
+        /// Playnite's global "Import playtime: Always" setting would.
+        /// </summary>
+        public bool ForcePlaytimeSync
+        {
+            get => forcePlaytimeSync;
+            set => SetValue(ref forcePlaytimeSync, value);
         }
 
         // Internal cache

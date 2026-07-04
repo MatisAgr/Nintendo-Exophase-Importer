@@ -33,6 +33,15 @@ namespace NintendoExophaseImporter.Settings
 
             Section(root, "Playtime");
             Check(root, "Import playtime", "Settings.ImportPlaytime");
+            Check(root, "Keep playtime of existing games in sync", "Settings.ForcePlaytimeSync",
+                "On every library update, refresh the playtime and last played date of games already imported from Exophase. " +
+                "Use this instead of Playnite's global \"Import playtime of games in library\" = \"Always\" setting.");
+            root.Children.Add(Note(
+                "Useful if Playnite's own \"Import playtime of games in library\" setting is left on " +
+                "\"Only for newly imported games\" or \"Never\": in those modes Playnite never " +
+                "refreshes the playtime of games already in your library.\n\n" +
+                "Tick the box above to keep your Switch games up to date without switching that global option to " +
+                "\"Always\" — which would also change how Steam and your other libraries import playtime."));
 
             Section(root, "Other data");
             Check(root, "Import last played date", "Settings.ImportLastActivity");

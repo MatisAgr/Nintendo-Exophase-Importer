@@ -1,7 +1,7 @@
 Id: NintendoExophaseImporter
 Name: Nintendo Exophase Importer
 Author: Tisma
-Version: 0.2.0
+Version: 0.2.1
 Module: NintendoExophaseImporter.dll
 Type: GameLibrary
 Icon: icon.png

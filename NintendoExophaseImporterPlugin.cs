@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.RegularExpressions;
 using System.Windows.Controls;
 using Playnite.SDK;
+using Playnite.SDK.Events;
 using Playnite.SDK.Models;
 using Playnite.SDK.Plugins;
 using NintendoExophaseImporter.Exophase;
@@ -18,6 +20,10 @@ namespace NintendoExophaseImporter
         public override string Name => "Nintendo Exophase Importer";
 
         public NintendoExophaseSettingsViewModel SettingsViewModel { get; }
+
+        // Snapshot of the last set of entries fetched from Exophase during GetGames.
+        // Reused by OnLibraryUpdated to refresh existing games without a second network fetch.
+        private List<SwitchGameEntry> lastFetchedEntries;
 
         public NintendoExophaseImporterPlugin(IPlayniteAPI api) : base(api)
         {
@@ -35,6 +41,9 @@ namespace NintendoExophaseImporter
         public override IEnumerable<GameMetadata> GetGames(LibraryGetGamesArgs args)
         {
             var settings = SettingsViewModel.Settings;
+
+            // Reset so a failed/short-circuited run can't leave OnLibraryUpdated working off stale data.
+            lastFetchedEntries = null;
 
             if (string.IsNullOrWhiteSpace(settings.Username))
             {
@@ -60,6 +69,7 @@ namespace NintendoExophaseImporter
 
             ulong minSeconds = settings.MinPlaytimeMinutes > 0 ? (ulong)settings.MinPlaytimeMinutes * 60UL : 0UL;
             var allEntries = client.GetSwitchGames(playerId, null, args.CancelToken);
+            lastFetchedEntries = allEntries;
 
             foreach (var entry in allEntries)
             {
@@ -98,6 +108,65 @@ namespace NintendoExophaseImporter
 
                 yield return metadata;
             }
+        }
+
+        /// <summary>
+        /// Runs after a library update. When "Keep playtime of existing games in sync" is enabled,
+        /// refreshes Playtime / LastActivity of games already in the database from the freshly
+        /// fetched Exophase data. Playnite only imports playtime for *newly added* games during an
+        /// update unless its global "Import playtime of games in library" setting is "Always" — which
+        /// would also affect other libraries — so we update existing games here, scoped to this plugin only.
+        /// </summary>
+        public override void OnLibraryUpdated(OnLibraryUpdatedEventArgs args)
+        {
+            var settings = SettingsViewModel.Settings;
+            if (!settings.ForcePlaytimeSync)
+                return;
+
+            var entries = lastFetchedEntries;
+            if (entries == null || entries.Count == 0)
+                return;
+
+            var byKey = new Dictionary<string, SwitchGameEntry>(StringComparer.OrdinalIgnoreCase);
+            foreach (var entry in entries)
+            {
+                if (!string.IsNullOrWhiteSpace(entry.Key))
+                    byKey[entry.Key] = entry;
+            }
+
+            int updated = 0;
+            using (PlayniteApi.Database.Games.BufferedUpdate())
+            {
+                foreach (var game in PlayniteApi.Database.Games.Where(g => g.PluginId == Id).ToList())
+                {
+                    if (string.IsNullOrEmpty(game.GameId) || !byKey.TryGetValue(game.GameId, out var entry))
+                        continue;
+
+                    bool changed = false;
+
+                    if (settings.ImportPlaytime && game.Playtime != entry.PlaytimeSeconds)
+                    {
+                        game.Playtime = entry.PlaytimeSeconds;
+                        changed = true;
+                    }
+
+                    if (settings.ImportLastActivity && entry.LastPlayed.HasValue
+                        && game.LastActivity != entry.LastPlayed)
+                    {
+                        game.LastActivity = entry.LastPlayed;
+                        changed = true;
+                    }
+
+                    if (changed)
+                    {
+                        PlayniteApi.Database.Games.Update(game);
+                        updated++;
+                    }
+                }
+            }
+
+            if (updated > 0)
+                logger.Info($"Kept {updated} existing Nintendo Exophase game(s) in sync.");
         }
 
         private static bool IsDemo(string title)
