@@ -1,5 +1,14 @@
 AddonId: NintendoExophaseImporter
 Packages:
+  - Version: 0.2.2
+    RequiredApiVersion: 6.0.0
+    ReleaseDate: 2026-12-11
+    PackageUrl: https://github.com/MatisAgr/Nintendo-Exophase-Importer/releases/download/0.2.2/NintendoExophaseImporter_0_2_2.pext
+    Changelog:
+      - Fix "Could not read the Exophase response (unexpected format)" error caused by Exophase's Cloudflare rate-limit ban
+      - Fetch only Nintendo games from Exophase (environment=nintendo), which needs far fewer requests on large profiles
+      - Show a clear message when Exophase temporarily blocks requests, asking to wait a few minutes before retrying
+      - Slow down paging between Exophase requests
   - Version: 0.2.1
     RequiredApiVersion: 6.0.0
     ReleaseDate: 2026-07-04

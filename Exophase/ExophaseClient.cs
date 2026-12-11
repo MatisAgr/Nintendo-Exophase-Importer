@@ -36,7 +36,7 @@ namespace NintendoExophaseImporter.Exophase
     {
         private const string ProfileUrlFormat = "https://www.exophase.com/user/{0}/";
         private const string GamesApiFormat =
-            "https://api.exophase.com/public/player/{0}/games?page={1}&environment=&sort=1&showHidden=0";
+            "https://api.exophase.com/public/player/{0}/games?page={1}&environment=nintendo&sort=1&showHidden=0";
         private const int MaxPages = 200;
 
         // www.exophase.com is behind Cloudflare bot protection, so a plain HttpClient
@@ -99,7 +99,7 @@ namespace NintendoExophaseImporter.Exophase
         }
 
         /// <summary>
-        /// Downloads every game on the profile (all platforms, paginated) and keeps only Switch entries.
+        /// Downloads the profile's Nintendo games (paginated) and keeps only Switch / Switch 2 entries.
         /// </summary>
         public List<SwitchGameEntry> GetSwitchGames(string playerId, Action<string> reportProgress, CancellationToken token)
         {
@@ -114,9 +114,10 @@ namespace NintendoExophaseImporter.Exophase
                 var url = string.Format(GamesApiFormat, Uri.EscapeDataString(playerId), page);
 
                 string json = null;
+                string raw = null;
                 if (!useBrowserFallback)
                 {
-                    json = TryHttpGet(url, out var status);
+                    json = raw = TryHttpGet(url, out var status);
                     if (json == null)
                     {
                         logger.Warn($"HttpClient failed for {url} (status {status}); falling back to embedded browser.");
@@ -126,8 +127,16 @@ namespace NintendoExophaseImporter.Exophase
 
                 if (useBrowserFallback)
                 {
-                    var source = FetchViaBrowser(url, isJson: true);
-                    json = ExtractJson(source);
+                    raw = FetchViaBrowser(url, isJson: true);
+                    json = ExtractJson(raw);
+                }
+
+                // Cloudflare rate-limit ban returns an HTML page instead of JSON.
+                if (raw != null && raw.IndexOf("banned you temporarily", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    throw new ExophaseException(
+                        "Exophase (Cloudflare) has temporarily blocked requests for making too many of them. " +
+                        "Wait at least 5 minutes before updating the library again; retrying sooner extends the block.");
                 }
 
                 if (string.IsNullOrWhiteSpace(json))
@@ -174,7 +183,7 @@ namespace NintendoExophaseImporter.Exophase
                     });
                 }
 
-                Thread.Sleep(useBrowserFallback ? 100 : 250);
+                Thread.Sleep(500);
             }
 
             logger.Info($"Found {result.Count} Nintendo Switch / Switch 2 game(s) on Exophase profile.");
