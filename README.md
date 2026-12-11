@@ -4,6 +4,15 @@
 
 
   <img src="icon.png" width=160/>
+
+  <p>
+    <a href="https://github.com/MatisAgr/Nintendo-Exophase-Importer/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/MatisAgr/Nintendo-Exophase-Importer?style=for-the-badge&logo=github&label=release&color=b5653a"></a>
+    <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/github/license/MatisAgr/Nintendo-Exophase-Importer?style=for-the-badge&color=a3b1c2"></a>
+    <a href="https://api.playnite.link/docs/"><img alt="Playnite SDK 6.19.0" src="https://img.shields.io/badge/Playnite%20SDK-6.19.0-d4a02c?style=for-the-badge"></a>
+  </p>
+  <p>
+    <a href="https://github.com/MatisAgr/Nintendo-Exophase-Importer/releases"><img alt="Total downloads" src="https://img.shields.io/github/downloads/MatisAgr/Nintendo-Exophase-Importer/total?style=for-the-badge&label=total%20downloads&color=9c27b0"></a>
+  </p>
   
 </div>
 </br>
